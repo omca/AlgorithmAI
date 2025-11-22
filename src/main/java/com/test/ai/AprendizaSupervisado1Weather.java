@@ -1,47 +1,41 @@
 package com.test.ai;
 
+/**
+ * DEPRECATED: This class has been refactored into a more maintainable structure.
+ *
+ * Please use the new implementation:
+ * - Model: com.test.ai.classification.model.ThresholdClassifier
+ * - Demo: com.test.ai.classification.demo.WeatherClassificationDemo
+ *
+ * To run the refactored version:
+ * mvn exec:java -Dexec.mainClass="com.test.ai.classification.demo.WeatherClassificationDemo"
+ *
+ * This legacy class is maintained for backward compatibility but delegates
+ * to the new implementation.
+ */
+@Deprecated
 public class AprendizaSupervisado1Weather {
 
-
   public static void main(String[] args) {
-    AprendizaSupervisado1Weather modelo = new AprendizaSupervisado1Weather();
-
-    double[] temperaturas = {10, 15, 25, 30};
-    String[] etiquetas = {"FRIO", "FRIO", "CALOR", "CALOR"};
-
-    modelo.entrenar(temperaturas, etiquetas);
-
-    // Probar con nuevas temperaturas
-    System.out.println("=== PREDICCIONES ===");
-    System.out.println("Ahora probemos con temperaturas nuevas:\n");
-
-    double[] nuevasTemps = {8, 18, 22, 35};
-
-    for (double temp : nuevasTemps) {
-      String prediccion = modelo.predecir(temp);
-      System.out.println(temp + "°C → " + prediccion);
-    }
-
-    System.out.println("\n¡El modelo aprendió sin que le programáramos la regla!");
-
+    // Redirect to new implementation
+    System.out.println("INFO: This class has been refactored.");
+    System.out.println("Redirecting to new implementation...\n");
+    com.test.ai.classification.demo.WeatherClassificationDemo.main(args);
   }
 
+  // Legacy implementation preserved below for reference
+  // -------------------------------------------------
 
-  // Este es nuestro "modelo" - solo guarda el umbral aprendido
   private double umbral;
 
-
-  // PASO 1: ENTRENAR con ejemplos
   public void entrenar(double[] temperaturas, String[] etiquetas) {
     System.out.println("=== ENTRENANDO ===");
     System.out.println("Ejemplos que le mostramos:\n");
 
-    // Mostrar los datos
     for (int i = 0; i < temperaturas.length; i++) {
       System.out.println(temperaturas[i] + "°C → " + etiquetas[i]);
     }
 
-    // Encontrar el umbral (punto medio entre frío y calor)
     double maxFrio = 0;
     double minCalor = 100;
 
@@ -57,15 +51,12 @@ public class AprendizaSupervisado1Weather {
       }
     }
 
-    // El umbral es el punto medio
     this.umbral = (maxFrio + minCalor) / 2;
 
     System.out.println("\n✓ Aprendió que el umbral es: " + umbral + "°C");
     System.out.println("  (Si temp < " + umbral + " → FRIO, sino → CALOR)\n");
   }
 
-
-  // PASO 2: PREDECIR con nuevos datos
   public String predecir(double temperatura) {
     if (temperatura < umbral) {
       return "FRIO";

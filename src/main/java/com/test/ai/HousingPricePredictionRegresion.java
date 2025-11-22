@@ -15,7 +15,11 @@ public class HousingPricePredictionRegresion {
   // Pesos para precio de venta
   private double[] weightsSale;
   // Tasa de aprendizaje
-  private double learningRate = 0.0001;
+  private double learningRate = 0.1;
+
+  // Parámetros de normalización (media y desviación estándar por característica)
+  private double[] featureMeans;
+  private double[] featureStdDevs;
 
   public HousingPricePredictionRegresion() {
     // Inicializar pesos aleatoriamente
@@ -30,24 +34,30 @@ public class HousingPricePredictionRegresion {
    * @param epochs Número de iteraciones
    */
   public void train(double[][] features, double[] rentPrices, double[] salePrices, int epochs) {
-    int n = features.length;
-
     System.out.println("=== INICIANDO ENTRENAMIENTO ===\n");
 
+    // Calcular parámetros de normalización con los datos de entrenamiento
+    calculateNormalizationParams(features);
+    System.out.println("Medias de características: " + Arrays.toString(featureMeans));
+    System.out.println("Desviaciones estándar: " + Arrays.toString(featureStdDevs));
+    System.out.println();
+
+    // Normalizar características
+    double[][] normalizedFeatures = normalizeFeatures(features);
+
     for (int epoch = 0; epoch < epochs; epoch++) {
-      // Entrenar modelo de alquiler
-      trainModel(features, rentPrices, weightsRent);
+      // Entrenar modelo de alquiler con datos normalizados
+      trainModel(normalizedFeatures, rentPrices, weightsRent);
 
-      // Entrenar modelo de venta
-      trainModel(features, salePrices, weightsSale);
+      // Entrenar modelo de venta con datos normalizados
+      trainModel(normalizedFeatures, salePrices, weightsSale);
 
-      // Mostrar progreso cada 1000 épocas
-//      if ((epoch + 1) % 1000 == 0) {
-        double errorRent = calculateMSE(features, rentPrices, weightsRent);
-        double errorSale = calculateMSE(features, salePrices, weightsSale);
-        System.out.printf("Época %d - Error Alquiler: %.2f, Error Venta: %.2f\n",
-          epoch + 1, errorRent, errorSale);
-//      }
+      // Mostrar progreso cada 100 épocas
+      if ((epoch + 1) % 100 == 0) {
+        double errorRent = calculateMSE(normalizedFeatures, rentPrices, weightsRent);
+        double errorSale = calculateMSE(normalizedFeatures, salePrices, weightsSale);
+        System.out.printf("Época %d - Error Alquiler: %.2f, Error Venta: %.2f\n", epoch + 1, errorRent, errorSale);
+      }
     }
 
     System.out.println("\n=== ENTRENAMIENTO COMPLETADO ===\n");
@@ -91,14 +101,18 @@ public class HousingPricePredictionRegresion {
    * Predecir precio de alquiler
    */
   public double predictRent(double area, double rooms, double distance) {
-    return predict(new double[]{area, rooms, distance}, weightsRent);
+    // Normalizar las características de entrada usando los parámetros aprendidos
+    double[] normalizedInput = normalizeFeature(new double[]{area, rooms, distance});
+    return predict(normalizedInput, weightsRent);
   }
 
   /**
    * Predecir precio de venta
    */
   public double predictSale(double area, double rooms, double distance) {
-    return predict(new double[]{area, rooms, distance}, weightsSale);
+    // Normalizar las características de entrada usando los parámetros aprendidos
+    double[] normalizedInput = normalizeFeature(new double[]{area, rooms, distance});
+    return predict(normalizedInput, weightsSale);
   }
 
   /**
@@ -116,11 +130,79 @@ public class HousingPricePredictionRegresion {
   }
 
   /**
+   * Calcular parámetros de normalización (media y desviación estándar).
+   * Esto debe ejecutarse una vez con los datos de entrenamiento.
+   */
+  private void calculateNormalizationParams(double[][] features) {
+    int numFeatures = features[0].length;
+    int numSamples = features.length;
+
+    featureMeans = new double[numFeatures];
+    featureStdDevs = new double[numFeatures];
+
+    // Calcular medias
+    for (int j = 0; j < numFeatures; j++) {
+      double sum = 0;
+      for (int i = 0; i < numSamples; i++) {
+        sum += features[i][j];
+      }
+      featureMeans[j] = sum / numSamples;
+    }
+
+    // Calcular desviaciones estándar
+    for (int j = 0; j < numFeatures; j++) {
+      double sumSquaredDiff = 0;
+      for (int i = 0; i < numSamples; i++) {
+        double diff = features[i][j] - featureMeans[j];
+        sumSquaredDiff += diff * diff;
+      }
+      featureStdDevs[j] = Math.sqrt(sumSquaredDiff / numSamples);
+
+      // Evitar división por cero
+      if (featureStdDevs[j] == 0) {
+        featureStdDevs[j] = 1;
+      }
+    }
+  }
+
+  /**
+   * Normalizar un conjunto de características usando Z-score normalization.
+   * Formula: (x - media) / desviación_estándar
+   */
+  private double[][] normalizeFeatures(double[][] features) {
+    int numSamples = features.length;
+    int numFeatures = features[0].length;
+    double[][] normalized = new double[numSamples][numFeatures];
+
+    for (int i = 0; i < numSamples; i++) {
+      for (int j = 0; j < numFeatures; j++) {
+        normalized[i][j] = (features[i][j] - featureMeans[j]) / featureStdDevs[j];
+      }
+    }
+    return normalized;
+  }
+
+  /**
+   * Normalizar un único vector de características.
+   */
+  private double[] normalizeFeature(double[] feature) {
+    double[] normalized = new double[feature.length];
+    for (int i = 0; i < feature.length; i++) {
+      normalized[i] = (feature[i] - featureMeans[i]) / featureStdDevs[i];
+    }
+    return normalized;
+  }
+
+  /**
    * Método principal con datos de ejemplo
    */
   public static void main(String[] args) {
+
+    // **************1111111**************************
+
     // Datos de entrenamiento
     // Formato: {área (m²), habitaciones, distancia al centro (km)}
+    // tamano - nro habitacioines - distancia del centro {50, 1, 10}
     double[][] trainingFeatures = {
       {50, 1, 10},   // Apartamento pequeño, lejos del centro
       {80, 2, 5},    // Apartamento medio, cerca del centro
@@ -142,7 +224,7 @@ public class HousingPricePredictionRegresion {
 
     // Crear y entrenar el modelo
     HousingPricePredictionRegresion model = new HousingPricePredictionRegresion();
-    model.train(trainingFeatures, rentPrices, salePrices, 20);
+    model.train(trainingFeatures, rentPrices, salePrices, 1000);
 
     // Realizar predicciones
     System.out.println("\n=== PREDICCIONES ===\n");
